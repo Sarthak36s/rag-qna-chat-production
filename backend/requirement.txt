@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+langchain_groq
+langchain_community
+qdrant-client
+python-decouple
+sentence-transformers
+langchain_huggingface
+websockets
+bs4
+sqlalchemy
