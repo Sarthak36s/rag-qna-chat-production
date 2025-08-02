@@ -1,27 +1,29 @@
+import "react"
+import {SignedIn, SignedOut, UserButton} from "@clerk/clerk-react"
+import {Outlet, Link, Navigate} from "react-router-dom"
 
-import {Outlet, Link} from "react-router-dom"
-
-function Layout(){
-    return(
-    
-    <div className="app-layout">
+export function Layout() {
+    return <div className="app-layout">
         <header className="app-header">
-             <div className="header-content">
-                <h1>RAG QnA</h1>
+            <div className="header-content">
+                <h1>Code Challenge Generator</h1>
                 <nav>
-                    <Link to="/">Home</Link>
-                    <Link to="/history">History</Link>
+                    <SignedIn>
+                        <Link to="/">Generate Challenge</Link>
+                        <Link to="/history">History</Link>
+                        <UserButton/>
+                    </SignedIn>
                 </nav>
-
-             </div>
+            </div>
         </header>
-        <main className="app-main">
-            <Outlet/>
 
+        <main className="app-main">
+            <SignedOut>
+                <Navigate to="/sign-in" replace/>
+            </SignedOut>
+            <SignedIn>
+                <Outlet />
+            </SignedIn>
         </main>
     </div>
-    
-    )
 }
-
-export default Layout;

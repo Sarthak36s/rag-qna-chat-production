@@ -46,3 +46,13 @@ def get_answer_and_docs(question:str):
         "context":context
     }
 
+async def async_get_answer_and_docs(question:str):
+    chain=create_chain()
+    response=chain.invoke(question)
+    answer=response["response"].content
+    context=response["context"]
+    return{
+        "answer":answer,
+        "context":context
+    }
+

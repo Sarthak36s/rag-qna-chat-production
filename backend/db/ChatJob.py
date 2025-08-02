@@ -1,5 +1,4 @@
 from sqlalchemy import Column, String, DateTime
-from sqlalchemy.orm import declarative_base, sessionmaker
 from datetime import datetime, timezone
 from pydantic import BaseModel
 from typing import Optional

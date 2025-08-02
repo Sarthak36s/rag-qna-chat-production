@@ -1,8 +1,8 @@
 import {useState, useEffect} from "react"
 import {useNavigate} from "react-router-dom";
-import { api } from "../util.js";
 import { BounceLoader } from 'react-spinners';
 import ReactMarkdown from 'react-markdown';
+import { useApi } from "../utils/WebHook.js";
 
 
 
@@ -14,6 +14,8 @@ function ChatInterface(){
     const [jobId,setJobId]=useState(null)
     const [jobStatus,setJobStatus]=useState(null)
     const [answer,setAnswer]=useState(null)
+    const [quota,setQuota]=useState(null)
+    const {makeRequest} = useApi()
 
     //now we will define the useeffect that will run when job_id or status changes
     useEffect(()=>{
@@ -28,7 +30,7 @@ function ChatInterface(){
         return ()=>{
             
             if (pollInterval){
-                console.log(`🛑 Clearing polling interval for jobId: ${jobId}`)
+                
                 clearInterval(pollInterval)
             }
         }
@@ -38,14 +40,34 @@ function ChatInterface(){
     ,[jobId,jobStatus])
 
 
+     useEffect(() => {
+        fetchQuota()
+    }, [])
+
+    const fetchQuota = async () => {
+        try {
+            const data = await makeRequest("quota")
+            setQuota(data)
+        } catch (err) {
+            console.log(err)
+        }
+    }
+
+
+
     //this function is responsible for generating job for the task
     const generateAnswer= async(e)=>{
         e.preventDefault();
         setIsLoading(true)
         setError(null)
         try{
-            const response= await api.post("/answer/chat",{message:question})
-            const {job_id,status}=response.data
+            const response= await makeRequest("chat",{
+                method:"Post",
+                body: JSON.stringify({ message: question })
+            }
+            )
+            
+            const {job_id,status}=response
             setJobId(job_id)
             setJobStatus(status)
 
@@ -60,8 +82,9 @@ function ChatInterface(){
     //this function will be responsible for periodically checking status of job
     const pollJobStatus= async (id)=>{
         try{
-            const response = await api.get(`/answer/${id}`)
-            const {status,job_id,error : jobError} = response.data
+            const response = await makeRequest(`${id}`)
+
+            const {status,job_id,error : jobError} = response
             setJobStatus(status)
 
             if (status=="completed" && job_id){
@@ -81,18 +104,33 @@ function ChatInterface(){
     }
     //now fetchStory function
     const fetchStory= async(id) =>{
-            const response= await api.get(`/answer/${id}/complete`)
+            const response= await makeRequest(`${id}/complete`)
             setIsLoading(false)
-            setAnswer(response.data.ai_message)
+            setAnswer(response.ai_message)
             
-        
-
     }
+
+    const getNextResetTime = () => {
+        if (!quota?.last_reset_data) return null
+        const resetDate = new Date(quota.last_reset_data)
+        resetDate.setHours(resetDate.getHours() + 24)
+        return resetDate
+    }
+
 
 
     return(
                 
         <div className='main-container'>
+
+            <div className="quota-display">
+            <p>Challenges remaining today: {quota?.quota_remaining || 0}</p>
+            {quota?.quota_remaining === 0 && (
+                <p>Next reset: {getNextResetTime()?.toLocaleString()}</p>
+            )}
+        </div>
+
+
             <form className='form'>
                 <input className='form-input' type='text' value={question} onChange={(e)=>setQuestion(e.target.value)}/>
                 <div className='button-container'>

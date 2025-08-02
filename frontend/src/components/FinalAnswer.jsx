@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 
 function FinalAnswer(){
-    const [ans,setAnswer]=useState(null)
+    const [answer,setAnswer]=useState(null)
     const [jobId,setJobId]=useState(null)
     const getAnswer=async(id)=>{
-        const response = await api.get(`/answer/${id}/complete`)
+        const response = await api.get(`/app/${id}/complete`)
     }
 
 

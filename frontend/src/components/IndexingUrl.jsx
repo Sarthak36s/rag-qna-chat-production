@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BounceLoader } from 'react-spinners';
-import { api } from '../util';
 import { useNavigate } from 'react-router-dom'
+import { useApi } from "../utils/WebHook.js";
 
 
 
@@ -12,6 +12,7 @@ function IndexingUrl(){
     const [url,setUrl]=useState("enter url here:")
     const [isLoading,setIsLoading]=useState(false)
     const [error,setError]=useState(null)
+    const {makeRequest} = useApi()
 
 
     const HandleIndexing= async(e)=>{
@@ -19,7 +20,10 @@ function IndexingUrl(){
         try{
            
             setIsLoading(true)
-            const response= await api.post("/answer/index",{url:url})
+            const response= await makeRequest("index",{
+                method:"Post",
+                body:JSON.stringify({url:url})
+                })
             setUrl("")
             setIsLoading(false)
             navigate("/chat")}
