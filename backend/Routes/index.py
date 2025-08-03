@@ -7,11 +7,11 @@ from models.response import InputUrl
 
 
 router = APIRouter(
-    prefix="/index"
+    tags=["index"]
 )
 
 #now the most important endpoint the one from where we will insert web site data in our vector db
-@router.post("/",description="Index website through this end point")
+@router.post("/index",description="Index website through this end point")
 
 def indexing(url:InputUrl):
     try:

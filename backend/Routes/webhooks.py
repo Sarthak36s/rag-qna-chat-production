@@ -5,14 +5,15 @@ from svix.webhooks import Webhook
 import os
 import json
 
+
 router = APIRouter(
-    prefix="/clerk"
+   tags=["clerk"]
 )
 
-@router.post("/")
+@router.post("/clerk")
 async def handle_user_created(request: Request, db = Depends(get_db)):
     webhook_secret = os.getenv("CLERK_WEBHOOK_SECRET")
-
+    print("web hook is set")
     if not webhook_secret:
         raise HTTPException(status_code=500, detail="CLERK_WEBHOOK_SECRET not set")
 
@@ -21,6 +22,7 @@ async def handle_user_created(request: Request, db = Depends(get_db)):
     headers = dict(request.headers)
 
     try:
+        
         wh = Webhook(webhook_secret)
         wh.verify(payload, headers)
 
@@ -32,7 +34,13 @@ async def handle_user_created(request: Request, db = Depends(get_db)):
         user_data = data.get("data", {})
         user_id = user_data.get("id")
 
-        create_useage_quota(db, user_id)
+
+        if not user_id:
+            # Log an error or return, as there's nothing to do without a user ID
+            return {"status": "error", "detail": "User ID not found in payload"}
+
+        x= create_useage_quota(db, user_id)
+        print(x)
 
         return {"status": "success"}
     except Exception as e:

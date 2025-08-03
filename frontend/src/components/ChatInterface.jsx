@@ -47,11 +47,18 @@ function ChatInterface(){
     const fetchQuota = async () => {
         try {
             const data = await makeRequest("quota")
-            setQuota(data)
-        } catch (err) {
+                    setQuota({
+            quota_remaining: data.remaining_attempts,
+            last_reset_date: data.last_reset_date
+        
+           
+        })}
+        catch (err) {
             console.log(err)
+            console.log("we are in error of fetch quota")
         }
     }
+    
 
 
 

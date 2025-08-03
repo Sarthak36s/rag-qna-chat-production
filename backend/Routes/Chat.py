@@ -13,7 +13,7 @@ from db.db import get_db,create_tables
 from db.ChatJob import ChatJob,ChatJobPy
 
 router = APIRouter(
-    prefix="/app"
+    tags=["chat"]
 )
 
 #this will be responsible for handling chat queries from vectore store

@@ -9,7 +9,7 @@ from services.rag import async_get_answer_and_docs
 
 
 router = APIRouter(
-    prefix="/app"
+    tags=["async_chat"]
 )
 
 

@@ -12,7 +12,7 @@ export const useApi = () => {
             }
         }
 
-        const response = await fetch(`http://localhost:8000/app/${endpoint}`, {
+        const response = await fetch(`https://6efd1d43e50b.ngrok-free.app/api/${endpoint}`, {
             ...defaultOptions,
             ...options,
         })

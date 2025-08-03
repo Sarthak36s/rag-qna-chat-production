@@ -4,17 +4,18 @@ from db.db import get_db
 from utils.utils import authenticate_and_get_user_details
 from sqlalchemy.orm import Session
 from db.quota import get_useage_quota,reset_quota_if_needed
-
+from models.QuotaResponse import QuotaResponse
 
 router = APIRouter(
-    prefix="/quota"
+    tags=["quota"]
 )
-@router.get("/")
 
-async def get_quota(request: Request, db: Session = Depends(get_db)):
-    user_details = authenticate_and_get_user_details(request)
+async def get_current_user(request: Request):
+    return authenticate_and_get_user_details(request)
+
+@router.get("/quota", response_model=QuotaResponse)
+async def get_quota(db: Session = Depends(get_db),user_details: dict = Depends(get_current_user)):
     user_id = user_details.get("user_id")
-
     quota = get_useage_quota(db, user_id)
     if not quota:
         return {
@@ -24,4 +25,7 @@ async def get_quota(request: Request, db: Session = Depends(get_db)):
         }
 
     quota = reset_quota_if_needed(db, quota)
-    return quota
+    return {
+    "quota_remaining": quota.quota_remaining,
+    "last_reset_date": quota.last_reset_date
+}
