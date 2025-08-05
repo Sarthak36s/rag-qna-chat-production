@@ -24,6 +24,7 @@ function IndexingUrl(){
                 method:"Post",
                 body:JSON.stringify({url:url})
                 })
+                console.log(response)
             setUrl("")
             setIsLoading(false)
             navigate("/chat")}

@@ -17,6 +17,13 @@ function ChatInterface(){
     const [quota,setQuota]=useState(null)
     const {makeRequest} = useApi()
 
+
+    
+    useEffect(() => {
+        fetchQuota()
+    }, []);
+
+
     //now we will define the useeffect that will run when job_id or status changes
     useEffect(()=>{
         let pollInterval;
@@ -40,24 +47,28 @@ function ChatInterface(){
     ,[jobId,jobStatus])
 
 
-     useEffect(() => {
-        fetchQuota()
-    }, [])
 
-    const fetchQuota = async () => {
-        try {
-            const data = await makeRequest("quota")
-                    setQuota({
-            quota_remaining: data.remaining_attempts,
-            last_reset_date: data.last_reset_date
-        
-           
-        })}
-        catch (err) {
-            console.log(err)
-            console.log("we are in error of fetch quota")
-        }
+const fetchQuota = async () => {
+    try {
+        const data = await makeRequest("quota2",{
+                method:"Get"}
+                )
+                
+        // FIX: Change 'response' to 'data' here
+        console.log("Quota data:", data);
+
+        setQuota({
+            quota_remaining: data.quota_remaining,
+            //last_reset_date: data.last_reset_date
+        })
+    } catch (err) {
+        console.error("Quota fetch error:", err)
+        setQuota({
+            quota_remaining: 0,
+            last_reset_date: new Date().toISOString()
+        })
     }
+}
     
 
 
@@ -131,10 +142,10 @@ function ChatInterface(){
         <div className='main-container'>
 
             <div className="quota-display">
-            <p>Challenges remaining today: {quota?.quota_remaining || 0}</p>
-            {quota?.quota_remaining === 0 && (
+            <p>Attempts remaining today: {quota?.quota_remaining || 0}</p>
+            {quota?.quota_remaining === 0 /*&& (
                 <p>Next reset: {getNextResetTime()?.toLocaleString()}</p>
-            )}
+            )*/}
         </div>
 
 

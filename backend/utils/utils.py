@@ -8,6 +8,7 @@ load_dotenv()
 
 clerk_sdk = Clerk(bearer_auth=os.getenv("CLERK_SECRET_KEY"))
 
+
 def authenticate_and_get_user_details(request):
     try:
         request_state = clerk_sdk.authenticate_request(

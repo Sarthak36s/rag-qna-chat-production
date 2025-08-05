@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from Routes import asyncChat,Chat,index,webhooks,quota
+from Routes import asyncChat,Chat,index,webhooks,quota,quota_endpoint
 from db.db import create_tables
 
 
@@ -23,20 +23,61 @@ app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_methods=["*"],  # or specify: ["GET", "POST", "OPTIONS"]
-    allow_headers=["*"],
+    allow_headers=["*", "ngrok-skip-browser-warning"],
     allow_origins=["*"]
     )
 
-app.include_router(asyncChat.router, prefix="/api")
-app.include_router(Chat.router, prefix="/api")
-app.include_router(index.router, prefix="/api")
-app.include_router(webhooks.router, prefix="/api")
-app.include_router(quota.router, prefix="/api")
 
 
 
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+# After creating the app
+app.include_router(quota_endpoint.router, prefix="/api")
+app.include_router(quota.router)
+app.include_router(asyncChat.router)
+app.include_router(Chat.router)
+app.include_router(index.router)
+app.include_router(webhooks.router)
+
+
+
+@app.get("/debug/routes")
+async def debug_routes():
+    routes = []
+    for route in app.routes:
+        if hasattr(route, 'path') and hasattr(route, 'methods'):
+            routes.append({
+                "path": route.path,
+                "methods": list(route.methods),
+                "name": getattr(route, 'name', 'unknown')
+            })
+    return {"routes": routes}
+
+
+'''debug'''
+import os
+from db.quotaModel import ChallengeQuota
+
+@app.on_event("startup")
+async def startup_event():
+    print("=== Application Startup Debug ===")
+    print(f"Database tables created: {ChallengeQuota.__tablename__}")
+    
+    # Test database connection
+    try:
+        from db.db import SessionLocal
+        db = SessionLocal()
+        
+        # Test query
+        count = db.query(ChallengeQuota).count()
+        print(f"Total quota records: {count}")
+        
+        db.close()
+        print("Database connection test: SUCCESS")
+    except Exception as e:
+        print(f"Database connection test: FAILED - {str(e)}")
+    
+    print("================================")
+
+
 
     

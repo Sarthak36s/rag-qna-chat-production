@@ -11,8 +11,9 @@ from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy.orm import Session
 from db.db import get_db,create_tables
 from db.ChatJob import ChatJob,ChatJobPy
+from db.quota import get_useage_quota
 
-router = APIRouter(
+router = APIRouter(prefix="/api",
     tags=["chat"]
 )
 

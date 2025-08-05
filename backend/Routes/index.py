@@ -6,7 +6,7 @@ from models.response import InputUrl
 
 
 
-router = APIRouter(
+router = APIRouter(prefix="/api",
     tags=["index"]
 )
 
