@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from Routes import asyncChat,Chat,index,webhooks,quota,quota_endpoint
+from Routes import asyncChat,index,webhooks,quota,quota_endpoint
 from db.db import create_tables
 
 
@@ -34,7 +34,7 @@ app.add_middleware(
 app.include_router(quota_endpoint.router, prefix="/api")
 app.include_router(quota.router)
 app.include_router(asyncChat.router)
-app.include_router(Chat.router)
+#app.include_router(Chat.router)
 app.include_router(index.router)
 app.include_router(webhooks.router)
 

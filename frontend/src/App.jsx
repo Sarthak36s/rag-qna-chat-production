@@ -19,7 +19,7 @@ function App() {
         <Route path="/sign-up/*" element={<SignUp routing="path" path="/sign-up/"/>} />
       <Route element={<Layout/>}>
         <Route path="/" element={<IndexingUrl/>}></Route>
-        <Route path="/chat" element={<ChatInterface/>}></Route>
+        <Route path="/async_chat" element={<ChatInterface/>}></Route>
         <Route path="/history" element={<History/>}></Route>
     
     </Route>

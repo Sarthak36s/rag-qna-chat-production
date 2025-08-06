@@ -27,7 +27,7 @@ function IndexingUrl(){
                 console.log(response)
             setUrl("")
             setIsLoading(false)
-            navigate("/chat")}
+            navigate("/async_chat")}
         catch(e){
             setIsLoading(false)
             setError(`Failed to index url: ${e.message}`)

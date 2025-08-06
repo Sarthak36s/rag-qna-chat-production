@@ -1,8 +1,8 @@
 from fastapi import APIRouter
-from fastapi import FastAPI, WebSocket
-from pydantic import BaseModel
-import json 
+from fastapi import  WebSocket
 from services.rag import async_get_answer_and_docs
+import json 
+
 
 
 

@@ -11,9 +11,9 @@ function ChatInterface(){
     const [question,setQuestion]=useState('Enter your question:')
     const [isLoading,setIsLoading]=useState(false)
     const [error,setError]=useState(null)
-    const [jobId,setJobId]=useState(null)
-    const [jobStatus,setJobStatus]=useState(null)
+
     const [answer,setAnswer]=useState(null)
+    const [documents,setDocuments]=useState(null)
     const [quota,setQuota]=useState(null)
     const {makeRequest} = useApi()
 
@@ -23,28 +23,6 @@ function ChatInterface(){
         fetchQuota()
     }, []);
 
-
-    //now we will define the useeffect that will run when job_id or status changes
-    useEffect(()=>{
-        let pollInterval;
-         
-
-        if (jobId&& jobStatus=="processing"|| jobStatus === "pending"){//may be some problem here 
-            pollInterval= setInterval(()=>{
-                pollJobStatus(jobId)
-            },3000)
-        }
-        return ()=>{
-            
-            if (pollInterval){
-                
-                clearInterval(pollInterval)
-            }
-        }
-
-
-    }
-    ,[jobId,jobStatus])
 
 
 
@@ -69,64 +47,43 @@ const fetchQuota = async () => {
         })
     }
 }
-    
 
-
-
-    //this function is responsible for generating job for the task
-    const generateAnswer= async(e)=>{
+    const generateAnswer = async (e) => {
+        setAnswer('');
+        setIsLoading(true);
         e.preventDefault();
-        setIsLoading(true)
-        setError(null)
-        try{
-            const response= await makeRequest("chat",{
-                method:"Post",
-                body: JSON.stringify({ message: question })
-            }
-            )
-            
-            const {job_id,status}=response
-            setJobId(job_id)
-            setJobStatus(status)
 
-
+        if (!question.trim()){
+            setIsLoading(false) 
+            return;
+             
         }
-        catch(e){
-            setIsLoading(false)
-            setError(`Failed to generate answer: ${e.message}`)
+
+
+        const websocket = new WebSocket('ws://localhost:8000/api/async_chat');
+
+
+        websocket.onopen = () => {
+            websocket.send(question);
+        }
+
+        websocket.onmessage = (event) => {
+            console.log("Received event: ", event.data);
+            const data = JSON.parse(event.data);
+            if (data.event_type == 'on_retriever_end') {
+                setDocuments(data.content);
+            } else if (data.event_type == 'on_chat_model_stream') {
+                setTimeout(() => {
+                    setAnswer(prev => prev + data.content);
+                }, 400)
+            }
+        }
+
+        websocket.onclose = (event) => {
+            setIsLoading(false);
         }
     }
 
-    //this function will be responsible for periodically checking status of job
-    const pollJobStatus= async (id)=>{
-        try{
-            const response = await makeRequest(`${id}`)
-
-            const {status,job_id,error : jobError} = response
-            setJobStatus(status)
-
-            if (status=="completed" && job_id){
-                fetchStory(job_id)
-            } else if ( status=="failed" || jobError){
-                setError(jobError||"FAILED TO GENERATE ANSWER")
-                setIsLoading(false)
-            }
-
-        }
-        catch(e){
-                if (e.response?.status !== 404) {
-                    setError(`Failed to check story status: ${e.message}`)
-                    setIsLoading(false)
-            }
-        }
-    }
-    //now fetchStory function
-    const fetchStory= async(id) =>{
-            const response= await makeRequest(`${id}/complete`)
-            setIsLoading(false)
-            setAnswer(response.ai_message)
-            
-    }
 
     const getNextResetTime = () => {
         if (!quota?.last_reset_data) return null
