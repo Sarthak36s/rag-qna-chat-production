@@ -1,3 +1,4 @@
+@import "tailwindcss";
 .App {
   text-align: center;
 }
@@ -43,7 +44,7 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px
+  gap: 10px;
 }
 
 .form-input {
@@ -81,11 +82,11 @@ a {
   border: 2px solid #3498db;
   padding: 10px;
   margin-bottom: 10px;
-  border-radius:5px
+  border-radius:5px;
 }
 
 .expander-title {
-  cursor: pointer;;
+  cursor: pointer;
   padding: 10px 10px 10px 10px;
   margin-bottom: 5px;
 }

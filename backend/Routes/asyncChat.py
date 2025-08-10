@@ -1,33 +1,54 @@
 from fastapi import APIRouter
 from fastapi import  WebSocket
 from services.rag import async_get_answer_and_docs
-import json 
+from datetime import datetime
+from fastapi import WebSocket, WebSocketDisconnect
+import json
 
 
-
-
-
-
-router = APIRouter(prefix="/api",
-    tags=["async_chat"]
-)
-
-
-@router.websocket('/async_chat')
-async def async_chat(websocket: WebSocket):
+router =APIRouter()
+@router.websocket("/async_chat/{collection_id}")
+async def websocket_chat(websocket: WebSocket, collection_id: str):
     await websocket.accept()
-    while True:
-        question = await websocket.receive_text()
-        try:
-            async for event in async_get_answer_and_docs(question):
+    chat_history = []
+    
+    try:
+        while True:
+            data = await websocket.receive_text()
+            message = json.loads(data)
+            
+            # Add user message to history
+            chat_history.append({
+                "role": "user",
+                "content": message["text"],
+                "timestamp": datetime.now().isoformat()
+            })
+            
+            # Process through RAG pipeline
+            async for event in async_get_answer_and_docs(
+                question=message["text"],
+                collection_id=collection_id,
+                chat_history=chat_history
+            ):
+                await websocket.send_json(event)
+                
+                # Add AI response to history when done
                 if event["event_type"] == "done":
-                    await websocket.close()
-                    return
-                else:
-                    await websocket.send_text(json.dumps(event))
-        except Exception as e:
-            # Send a specific error event to the client
-            await websocket.send_text(json.dumps({
-                "event_type": "on_error",
-                "content": str(e)
-                }))
+                    chat_history.append({
+                        "role": "assistant",
+                        "content": current_response,
+                        "timestamp": datetime.now().isoformat()
+                    })
+                    current_response = ""
+                
+                # Accumulate response chunks
+                elif event["event_type"] == "on_chat_model_stream":
+                    current_response += event["content"]
+    
+    except WebSocketDisconnect:
+        print("Client disconnected")
+    except Exception as e:
+        await websocket.send_json({
+            "event_type": "error",
+            "content": f"Connection error: {str(e)}"
+        })

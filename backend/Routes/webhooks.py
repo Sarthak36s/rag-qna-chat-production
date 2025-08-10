@@ -6,7 +6,7 @@ import os
 import json
 import traceback
 
-router = APIRouter(prefix="/api",
+router = APIRouter(
       # Add proper prefix
     tags=["clerk"]
 )
@@ -23,8 +23,6 @@ async def handle_user_created(request: Request, db = Depends(get_db)):
             status_code=500, 
             detail="CLERK_WEBHOOK_SECRET environment variable is not configured. Please set it in your .env file or environment."
         )
-    
-    print(f"Webhook secret found: {webhook_secret[:10]}...") # Log first 10 chars for debugging
     
     try:
         # Get request body and headers
@@ -106,16 +104,3 @@ async def handle_user_created(request: Request, db = Depends(get_db)):
             detail=f"Internal webhook processing error: {str(e)}"
         )
 
-# Add a test endpoint to verify webhook is working
-@router.get("/clerk/test")
-async def test_webhook_setup():
-    """Test endpoint to verify webhook configuration"""
-    webhook_secret = os.getenv("CLERK_WEBHOOK_SECRET")
-    
-    return {
-        "webhook_secret_configured": bool(webhook_secret),
-        "webhook_secret_length": len(webhook_secret) if webhook_secret else 0,
-        "environment_vars": {
-            "CLERK_WEBHOOK_SECRET": "✓ Set" if webhook_secret else "✗ Missing"
-        }
-    }

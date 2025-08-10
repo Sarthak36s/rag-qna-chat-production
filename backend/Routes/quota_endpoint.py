@@ -45,7 +45,7 @@ async def get_user_quota(
     except Exception as e:
         #logger.exception(f"Quota endpoint error: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal server error")
-
+'''
 @router.get("/quota/debug")
 async def debug_quota_endpoint():
     """Debug endpoint to verify routing"""
@@ -55,3 +55,4 @@ async def debug_quota_endpoint():
         "timestamp": datetime.now().isoformat(),
         "message": "Quota endpoint is working"
     }
+'''
