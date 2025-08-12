@@ -39,7 +39,7 @@ async def get_user_quota(
         
         return {
             "user_id": user_id,
-            "quota_remaining": quota.quota_remaining
+            "quota_limit": quota.quota_remaining
         }
     
     except Exception as e:
