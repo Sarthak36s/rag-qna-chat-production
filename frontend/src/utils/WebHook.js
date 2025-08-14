@@ -23,16 +23,14 @@ export const useApi = () => {
         })
         
     const contentType = response.headers.get('content-type') || '';
-    if (!response.ok) {
-        if (contentType?.includes('application/json')) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || "An error occurred");
-        } else {
-            const text = await response.text();
-            throw new Error(`Server error: ${response.status} - ${text.slice(0, 100)}`);
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => null)
+            if (response.status === 429) {
+                throw new Error("Daily quota exceeded")
+            }
+            throw new Error(errorData?.detail || "An error occurred")
         }
-    }
-
+        
     if (contentType?.includes('application/json')) {
         return response.json();
     }

@@ -61,6 +61,70 @@ const tabReducer = (state, action) => {
       };
       break;
     }
+    // In your tabReducer
+case "START_STREAMING": {
+  newState = {
+    ...state,
+    tabs: state.tabs.map(tab => 
+      tab.id === action.tabId 
+        ? {
+            ...tab,
+            messages: tab.messages.map(msg => 
+              msg.id === action.messageId
+                ? { ...msg, isLoading: true }
+                : msg
+            )
+          }
+        : tab
+    )
+  };
+  break;
+}
+
+
+    // New reducer case for streaming
+case "UPDATE_MESSAGE": {
+  return {
+    ...state,
+    tabs: state.tabs.map(tab => {
+      if (tab.id === action.tabId) {
+        return {
+          ...tab,
+          messages: tab.messages.map(msg => {
+            if (msg.id === action.messageId) {
+              return { 
+                ...msg, 
+                text: msg.text + action.chunk  // Append new chunk
+              };
+            }
+            return msg;
+          })
+        };
+      }
+      return tab;
+    })
+  };
+  break;
+}
+
+case "FINISH_STREAMING": {
+  newState = {
+    ...state,
+    tabs: state.tabs.map(tab => 
+      tab.id === action.tabId 
+        ? {
+            ...tab,
+            messages: tab.messages.map(msg => 
+              msg.id === action.messageId
+                ? { ...msg, isLoading: false }
+                : msg
+            )
+          }
+        : tab
+    )
+  };
+  break;
+}
     
     case "RENAME_TAB": {
       newState = {
@@ -73,6 +137,8 @@ const tabReducer = (state, action) => {
       };
       break;
     }
+
+    
     
     default:
       return state;

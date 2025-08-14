@@ -6,8 +6,7 @@ import InputArea from "./InputArea";
 import MessageList from "./MessageList";
 import TabHeader from "./TabHeader";
 import tabReducer from "../utils/TabReducer";
-import debounce from 'lodash.debounce';
-
+import debounce from "lodash.debounce";
 
 // Icons
 const IndexIcon = () => (
@@ -39,14 +38,13 @@ const CloseIcon = () => (
   </svg>
 );
 
-
 function ChatInterface() {
   const TotalQuota = 10;
   const { makeRequest } = useApi();
   const { signOut } = useAuth();
   const { user } = useUser();
   // 1. Get stable user ID
-  const userId = user?.id;
+  const userId = user.id;
 
   const [quota, setQuota] = useState(null);
   const [indexingModal, setIndexingModal] = useState({
@@ -63,39 +61,39 @@ function ChatInterface() {
   const { tabs, activeTabId } = state;
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
-
-
   // Use debounced save function
-const saveChatState = useCallback(debounce(async (state) => {
-  if (!userId) return;
-  
-  // Prepare sanitized state without input values
-  const stateToSave = {
-    tabs: state.tabs.map(({ inputValue, ...rest }) => rest),
-    activeTabId: state.activeTabId
-  };
-  
-  try {
-    await makeRequest("tabs/save", {
-      method: "POST",
-      body: JSON.stringify(stateToSave)
-    });
-  } catch (error) {
-    console.error("Save failed, using localStorage fallback");
-    localStorage.setItem(`chatState_${userId}`, JSON.stringify(stateToSave));
-  }
-}, 1000), [makeRequest, userId]);
+  const saveChatState = useCallback(
+    debounce(async (state) => {
+      if (!userId) return;
 
+      // Prepare sanitized state without input values
+      const stateToSave = {
+        tabs: state.tabs.map(({ inputValue, ...rest }) => rest),
+        activeTabId: state.activeTabId,
+      };
 
+      try {
+        await makeRequest("tabs/save", {
+          method: "POST",
+          body: JSON.stringify(stateToSave),
+        });
+      } catch (error) {
+        console.error("Save failed, using localStorage fallback");
+        localStorage.setItem(
+          `chatState_${userId}`,
+          JSON.stringify(stateToSave)
+        );
+      }
+    }, 1000),
+    [makeRequest, userId]
+  );
 
-// Save effect with optimized dependencies
-useEffect(() => {
-  if (isInitialized) {
-    saveChatState(state);
-  }
-}, [state.tabs, state.activeTabId, isInitialized]); // Only important changes
-
-
+  // Save effect with optimized dependencies
+  useEffect(() => {
+    if (isInitialized) {
+      saveChatState(state);
+    }
+  }, [state.tabs, state.activeTabId, isInitialized]); // Only important changes
 
   // Load chat state from backend or fallback to localStorage
   const loadChatState = useCallback(async () => {
@@ -129,47 +127,45 @@ useEffect(() => {
     return { tabs: [], activeTabId: null };
   }, [makeRequest, userId]);
 
-
-
-// 3. Fix initialization effect
-useEffect(() => {
+  // 3. Fix initialization effect
+  useEffect(() => {
     // Only run for authenticated users
-  if (!user) {
-    setIsLoading(false);
-    setIsInitialized(true);
-    return;
-  }
-  const initialize = async () => {
-    try {
-      const loadedState = await loadChatState();
-      
-      // Filter out inputValue from loaded state
-      const sanitizedState = {
-        ...loadedState,
-        tabs: loadedState.tabs.map(({ inputValue, ...rest }) => rest)
-      };
-      
-      dispatch({ type: "INITIALIZE", data: sanitizedState });
-      
-      // Fetch quota directly instead of separate function
-      const quotaData = await makeRequest("quota2");
-      setQuota(quotaData.quota_remaining);
-    } catch (error) {
-      console.error("Initialization error:", error);
-    } finally {
+    if (!user) {
+      setIsLoading(false);
+      setIsInitialized(true);
+      return;
+    }
+    const initialize = async () => {
+      try {
+        const loadedState = await loadChatState();
+
+        // Filter out inputValue from loaded state
+        const sanitizedState = {
+          ...loadedState,
+          tabs: loadedState.tabs.map(({ inputValue, ...rest }) => rest),
+        };
+
+        dispatch({ type: "INITIALIZE", data: sanitizedState });
+
+        // Fetch quota directly instead of separate function
+        const quotaData = await makeRequest("quota2");
+        // Backend returns { user_id, quota_limit }
+        setQuota(quotaData.quota_limit);
+      } catch (error) {
+        console.error("Initialization error:", error);
+      } finally {
+        setIsLoading(false);
+        setIsInitialized(true);
+      }
+    };
+
+    if (userId) {
+      initialize();
+    } else {
       setIsLoading(false);
       setIsInitialized(true);
     }
-  };
-
-  if (userId) {
-    initialize();
-  } else {
-    setIsLoading(false);
-    setIsInitialized(true);
-  }
-}, [userId]); // Only depends on userId
-
+  }, [userId]); // Only depends on userId
 
   // Create new tab
   const createNewTab = useCallback(async () => {
@@ -181,7 +177,7 @@ useEffect(() => {
         title: "New Chat",
         messages: [],
         inputValue: "",
-        collectionId: tab_id,
+        collectionId: `${userId}_${tab_id}`,
         indexedUrls: [],
       };
 
@@ -191,90 +187,171 @@ useEffect(() => {
     }
   }, [makeRequest]);
 
+  // indexUrlForTab function
+  const indexUrlForTab = useCallback(
+    async (tabId, url) => {
+      try {
+        setIsIndexing(true);
+        const currentTab = state.tabs.find((t) => t.id === tabId);
+        const currentUrls = currentTab?.indexedUrls || [];
+        // 2. Send to backend
+        await makeRequest(`tabs/${tabId}/index`, {
+          method: "POST",
+          body: JSON.stringify({ url }),
+        });
 
+        dispatch({
+          type: "UPDATE_TAB",
+          tabId,
+          updates: {
+            indexedUrls: [...currentUrls, url],
+          },
+        });
+      } catch (error) {
+        console.error("Indexing error:", error);
+      } finally {
+        setIsIndexing(false);
+        setIndexingModal({ open: false, tabId: null });
+      }
+    },
+    [makeRequest, state.tabs]
+  ); // Depend on tabs array
 
-// indexUrlForTab function
-const indexUrlForTab = useCallback(async (tabId, url) => {
-  try {
-    setIsIndexing(true);
-    const currentTab = state.tabs.find(t => t.id === tabId);
-    const currentUrls = currentTab?.indexedUrls || []
-    // 2. Send to backend
-    await makeRequest(`tabs/${tabId}/index`, {
-      method: "POST",
-      body: JSON.stringify({ url }),
-    });
-
-  
-    dispatch({
-      type: "UPDATE_TAB",
-      tabId,
-      updates: {
-        indexedUrls: [...currentUrls, url],
-      },
-    });
-  } catch (error) {
-    console.error("Indexing error:", error);
-  } finally {
-    setIsIndexing(false);
-    setIndexingModal({ open: false, tabId: null });
-  }
-}, [makeRequest, state.tabs]); // Depend on tabs array
-
-
-
-
-
-  // Send message (with actual API call)
+  // Send message with streaming
   const sendMessage = useCallback(
     async (tabId, message) => {
       const tab = tabs.find((t) => t.id === tabId);
       if (!tab) return;
 
+      // Pre-check and consume quota via REST so frontend can surface 429 nicely
+      try {
+        const consume = await makeRequest("quota/consume", { method: "POST" });
+        // Update sidebar quota on success
+        if (Number.isFinite(consume?.quota_remaining)) {
+          setQuota(consume.quota_remaining);
+        }
+      } catch (err) {
+        // Bubble up daily cap error; makeRequest throws "Daily quota exceeded" for 429
+        alert(err.message || "An error occurred");
+        return;
+      }
+
       // Add user message to UI immediately
+      const userMessageId = Date.now();
       dispatch({
         type: "SEND_MESSAGE",
         tabId,
         message: {
-          id: Date.now(),
+          id: userMessageId,
           text: message,
           sender: "user",
           timestamp: new Date(),
         },
       });
 
+      // Create placeholder for AI message
+      const aiMessageId = Date.now() + 1;
+      dispatch({
+        type: "SEND_MESSAGE",
+        tabId,
+        message: {
+          id: aiMessageId,
+          text: "",
+          sender: "ai",
+          timestamp: new Date(),
+          isLoading: true, // Mark as streaming
+        },
+      });
+
       try {
-        // Get AI response from backend
-        const response = await makeRequest(`async_chat/${tab.collectionId}`, {
-          method: "POST",
-          body: JSON.stringify({
-            message,
-            collection_id: tab.collectionId,
-          }),
+        // Connect to WebSocket
+        const ws = new WebSocket(
+          `ws://localhost:8000/api/async_chat/${tab.collectionId}`
+        );
+
+        // Mark as streaming started
+        dispatch({
+          type: "START_STREAMING",
+          tabId,
+          messageId: aiMessageId,
         });
 
-        dispatch({
-          type: "SEND_MESSAGE",
-          tabId,
-          message: {
-            id: Date.now() + 1,
-            text: response.answer,
-            sender: "ai",
-            timestamp: new Date(),
-          },
-        });
+        ws.onopen = () => {
+          // Send user message when connection opens
+          ws.send(
+            JSON.stringify({
+              message,
+              history: tab.messages
+                .filter((m) => m.id !== userMessageId) // Exclude current message
+                .map((m) => ({
+                  role: m.sender,
+                  content: m.text,
+                  timestamp: m.timestamp,
+                })),
+            })
+          );
+        };
+
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+
+          // Update message with streaming chunk
+          if (data.chunk) {
+            dispatch({
+              type: "UPDATE_MESSAGE",
+              tabId,
+              messageId: aiMessageId,
+              chunk: data.chunk,
+            });
+          }
+
+          // Finalize on done
+          if (data.done) {
+            dispatch({
+              type: "FINISH_STREAMING",
+              tabId,
+              messageId: aiMessageId,
+            });
+            ws.close();
+          }
+        };
+
+        ws.onerror = (error) => {
+          console.error("WebSocket error:", error);
+          dispatch({
+            type: "UPDATE_MESSAGE",
+            tabId,
+            messageId: aiMessageId,
+            chunk: "\n\n[Connection error]",
+          });
+          dispatch({
+            type: "FINISH_STREAMING",
+            tabId,
+            messageId: aiMessageId,
+          });
+          ws.close();
+        };
+
+        ws.onclose = () => {
+          // Finalize if not already done
+          dispatch({
+            type: "FINISH_STREAMING",
+            tabId,
+            messageId: aiMessageId,
+          });
+        };
       } catch (error) {
-        console.error("Error sending message:", error);
-
+        // Fallback to static response
         dispatch({
-          type: "SEND_MESSAGE",
+          type: "UPDATE_MESSAGE",
           tabId,
-          message: {
-            id: Date.now() + 1,
-            text: "Sorry, I encountered an error. Please try again.",
-            sender: "ai",
-            timestamp: new Date(),
-          },
+          messageId: aiMessageId,
+          chunk: "Sorry, I encountered an error. Please try again.",
+        });
+        dispatch({
+          type: "FINISH_STREAMING",
+          tabId,
+          messageId: aiMessageId,
         });
       }
     },
@@ -362,14 +439,15 @@ const indexUrlForTab = useCallback(async (tabId, url) => {
 
         <div className="p-4 border-t border-gray-800">
           <div className="text-sm text-gray-400">
-            Quota: {quota ? `${quota}/${TotalQuota}` : "Loading..."}
+            Quota:{" "}
+            {Number.isFinite(quota) ? `${quota}/${TotalQuota}` : "Loading..."}
           </div>
           <div className="mt-2 w-full bg-gray-800 rounded-full h-2">
             <div
               className="bg-blue-600 h-2 rounded-full"
               style={{
-                width: quota
-                  ? `${quota.quota_remaining}/${TotalQuota} * 100}%`
+                width: Number.isFinite(quota)
+                  ? `${(quota / TotalQuota) * 100}%`
                   : "0%",
               }}
             ></div>

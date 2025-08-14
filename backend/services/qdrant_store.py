@@ -27,26 +27,29 @@ text_splitter = RecursiveCharacterTextSplitter(
     length_function=len
 )
 
+
 def create_collection(collection_id: str):
     """
     Creates a new Qdrant collection with the specified ID
     """
     try:
         # Check if collection already exists
+
         if qdrant_client.collection_exists(collection_name=collection_id):
             return f"Collection {collection_id} already exists"
-        
+
         # Create new collection
         qdrant_client.create_collection(
             collection_name=collection_id,
             vectors_config=models.VectorParams(
-                size=384, 
+                size=384,
                 distance=models.Distance.COSINE
             )
         )
         return f"Collection {collection_id} created successfully"
     except Exception as e:
         return f"Error creating collection: {str(e)}"
+
 
 def get_vector_store(collection_id: str):
     """
@@ -58,6 +61,7 @@ def get_vector_store(collection_id: str):
         embeddings=embeddings
     )
 
+
 def upload_to_collection(url: str, collection_id: str):
     """
     Uploads documents from a URL to the specified collection
@@ -66,22 +70,22 @@ def upload_to_collection(url: str, collection_id: str):
         # Ensure collection exists
         create_response = create_collection(collection_id)
         print(create_response)
-        
+
         # Load and process documents
         loader = WebBaseLoader(url)
         docs = loader.load_and_split(text_splitter)
-        
+
         # Add metadata to documents
         for doc in docs:
             doc.metadata = {
                 "source_url": url,
                 "collection_id": collection_id
             }
-        
+
         # Get vector store and add documents
         vector_store = get_vector_store(collection_id)
         vector_store.add_documents(docs)
-        
+
         return {
             "status": "success",
             "message": f"Loaded {len(docs)} documents into collection {collection_id}",
@@ -95,20 +99,29 @@ def upload_to_collection(url: str, collection_id: str):
             "collection_id": collection_id
         }
 
+
 def search_collection(query: str, collection_id: str, history_context: str = "", k=4):
     """
     History-aware document retrieval
     """
     try:
+        # If the collection doesn't exist yet, return no results gracefully
+        if not qdrant_client.collection_exists(collection_name=collection_id):
+            return {
+                "collection_id": collection_id,
+                "results": []
+            }
+
         # Combine history context with current query
-        expanded_query = f"{history_context}\n\nCurrent question: {query}"[:1000]  # Truncate
-        
+        expanded_query = f"{history_context}\n\nCurrent question: {query}"[
+            :1000]  # Truncate
+
         # Get vector store
         vector_store = get_vector_store(collection_id)
-        
+
         # Perform search
         results = vector_store.similarity_search(query=expanded_query, k=k)
-        
+
         # Format results
         return {
             "collection_id": collection_id,
@@ -127,6 +140,7 @@ def search_collection(query: str, collection_id: str, history_context: str = "",
             "collection_id": collection_id
         }
 
+
 def delete_collection(collection_id: str):
     """
     Deletes a collection and all its documents
@@ -136,6 +150,7 @@ def delete_collection(collection_id: str):
         return f"Collection {collection_id} deleted successfully"
     except Exception as e:
         return f"Error deleting collection: {str(e)}"
+
 
 def collection_info(collection_id: str):
     """
@@ -160,5 +175,3 @@ def collection_info(collection_id: str):
             "message": str(e),
             "collection_id": collection_id
         }
-
-
