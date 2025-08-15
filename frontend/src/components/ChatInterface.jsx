@@ -223,19 +223,6 @@ function ChatInterface() {
       const tab = tabs.find((t) => t.id === tabId);
       if (!tab) return;
 
-      // Pre-check and consume quota via REST so frontend can surface 429 nicely
-      try {
-        const consume = await makeRequest("quota/consume", { method: "POST" });
-        // Update sidebar quota on success
-        if (Number.isFinite(consume?.quota_remaining)) {
-          setQuota(consume.quota_remaining);
-        }
-      } catch (err) {
-        // Bubble up daily cap error; makeRequest throws "Daily quota exceeded" for 429
-        alert(err.message || "An error occurred");
-        return;
-      }
-
       // Add user message to UI immediately
       const userMessageId = Date.now();
       dispatch({

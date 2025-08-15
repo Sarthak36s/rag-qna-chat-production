@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from db.db import get_db
 from utils.utils import authenticate_and_get_user_details
-from db.quota import get_useage_quota, create_useage_quota, decrement_useage_quota
+from db.quota import get_useage_quota, create_useage_quota
 import logging
 
 # Set up logging
@@ -58,33 +58,3 @@ async def debug_quota_endpoint():
         "message": "Quota endpoint is working"
     }
 '''
-
-
-@router.post("/quota/consume")
-async def consume_quota(
-    request: Request,
-    db: Session = Depends(get_db)
-):
-    """Consume 1 unit of user's quota. Returns 429 if exhausted."""
-    try:
-        user_details = authenticate_and_get_user_details(request)
-        user_id = user_details.get("user_id")
-
-        if not user_id:
-            raise HTTPException(
-                status_code=401, detail="Authentication failed")
-
-        try:
-            updated = decrement_useage_quota(db, user_id)
-        except ValueError as ve:
-            # Daily quota exceeded
-            raise HTTPException(status_code=429, detail=str(ve))
-
-        return {
-            "user_id": user_id,
-            "quota_remaining": updated.quota_remaining
-        }
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=500, detail="Internal server error")

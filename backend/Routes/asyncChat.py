@@ -4,8 +4,6 @@ from services.rag import async_get_answer_and_docs
 from datetime import datetime
 from fastapi import WebSocket, WebSocketDisconnect
 import json
-from db.db import SessionLocal
-from db.quota import get_useage_quota
 
 
 router = APIRouter()
@@ -16,31 +14,10 @@ async def websocket_chat(websocket: WebSocket, collection_id: str):
     await websocket.accept()
 
     try:
-        # Derive user_id from collection_id: format is "{user_id}_{tab_id}" and tab_id starts with "tab_"
-        user_id = None
-        split_token = "_tab_"
-        idx = collection_id.rfind(split_token)
-        if idx != -1:
-            user_id = collection_id[:idx]
-
         while True:
             # Receive a message from the client
             data = await websocket.receive_text()
             message = json.loads(data)
-
-            # Enforce quota per message if user_id could be parsed (read-only check).
-            # The actual decrement happens via REST /quota/consume prior to opening the socket.
-            if user_id:
-                db = SessionLocal()
-                try:
-                    quota = get_useage_quota(db, user_id)
-                    if not quota or quota.quota_remaining <= 0:
-                        await websocket.send_json({"chunk": "\n\n[Error] Daily quota exceeded"})
-                        await websocket.send_json({"done": True})
-                        await websocket.close()
-                        break
-                finally:
-                    db.close()
 
             # Build chat history from client-provided messages
             chat_history = []
