@@ -1,19 +1,26 @@
-from fastapi import APIRouter
-from fastapi import WebSocket
 from services.rag import async_get_answer_and_docs
 from datetime import datetime
-from fastapi import WebSocket, WebSocketDisconnect
+from fastapi import WebSocket, WebSocketDisconnect,HTTPException,APIRouter
 import json
+from db.quota import get_useage_quota,reset_quota_if_needed
+from db.db import get_db
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
 
 
 router = APIRouter()
-
-
 @router.websocket("/async_chat/{collection_id}")
-async def websocket_chat(websocket: WebSocket, collection_id: str):
+async def websocket_chat(websocket: WebSocket, collection_id: str, db: Session = Depends(get_db)):
     await websocket.accept()
 
     try:
+        user_id = collection_id.split("_tab")[0]
+        print(user_id)
+        quota = get_useage_quota(db,user_id)
+        quota = reset_quota_if_needed(db,quota)
+        if quota.quota_remaining <=0:
+            raise HTTPException(status_code=429,detail="daily quota excedded")
         while True:
             # Receive a message from the client
             data = await websocket.receive_text()
@@ -50,11 +57,14 @@ async def websocket_chat(websocket: WebSocket, collection_id: str):
                 event_type = event.get("event_type")
 
                 if event_type == "on_chat_model_stream":
+
                     chunk = event.get("content", "")
                     current_response += chunk
                     # Frontend expects incrementally: { chunk: "..." }
                     await websocket.send_json({"chunk": chunk})
                 elif event_type == "done":
+                    quota.quota_remaining -=1
+                    db.commit()
                     # Finalize streaming for this prompt: { done: true }
                     await websocket.send_json({"done": True})
                 elif event_type == "on_error":

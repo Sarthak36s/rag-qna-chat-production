@@ -1,5 +1,5 @@
 import React, { useState, useReducer, useEffect, useCallback } from "react";
-import { useAuth, useUser } from "@clerk/clerk-react";
+import { useAuth, useUser, UserButton } from "@clerk/clerk-react";
 import { useApi } from "../utils/WebHook";
 import IndexingModal from "./IndexingModal";
 import InputArea from "./InputArea";
@@ -279,9 +279,8 @@ function ChatInterface() {
           );
         };
 
-        ws.onmessage = (event) => {
+        ws.onmessage = async (event) => {
           const data = JSON.parse(event.data);
-
           // Update message with streaming chunk
           if (data.chunk) {
             dispatch({
@@ -291,7 +290,6 @@ function ChatInterface() {
               chunk: data.chunk,
             });
           }
-
           // Finalize on done
           if (data.done) {
             dispatch({
@@ -300,6 +298,8 @@ function ChatInterface() {
               messageId: aiMessageId,
             });
             ws.close();
+            const quotaData = await makeRequest("quota2");
+            setQuota(quotaData.quota_limit);
           }
         };
 
@@ -444,7 +444,7 @@ function ChatInterface() {
             {user ? (
               <div className="space-y-2">
                 <div className="text-sm">
-                  Signed in as{" "}
+                  Signed in as <UserButton />
                   <span className="font-medium">
                     {user.fullName || user.username}
                   </span>

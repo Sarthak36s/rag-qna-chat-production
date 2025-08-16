@@ -1,9 +1,6 @@
-
-
 from sqlalchemy.orm import Session
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta,timezone
 from db.quotaModel import ChallengeQuota
-
 
 def get_useage_quota(db: Session, user_id: str):
     '''Get usage quota for a user'''
@@ -16,7 +13,6 @@ def get_useage_quota(db: Session, user_id: str):
     except Exception as e:
         print(f"Error in get_useage_quota: {str(e)}")
         raise
-
 
 def create_useage_quota(db: Session, user_id: str):
     '''Create new usage quota for a user'''
@@ -31,7 +27,8 @@ def create_useage_quota(db: Session, user_id: str):
 
         db_quota = ChallengeQuota(
             user_id=user_id,
-            quota_remaining=10  # Default quota
+            quota_remaining=10,
+            last_reset_date = datetime.now(timezone.utc)
         )
 
         db.add(db_quota)
@@ -46,7 +43,7 @@ def create_useage_quota(db: Session, user_id: str):
         db.rollback()  # Rollback on error
         raise
 
-# def reset_quota_if_needed(db: Session, quota: ChallengeQuota):
+def reset_quota_if_needed(db: Session, quota: ChallengeQuota):
     now = datetime.now()
     if now - quota.last_reset_date > timedelta(hours=24):
         quota.quota_remaining = 10

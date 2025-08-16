@@ -23,7 +23,7 @@ You are an AI assistant answering questions based on the provided context and co
 Follow these guidelines:
 1. Answer concisely in markdown format
 2. Use bullet points when listing items
-3. Maintain context from previous messages
+3. Maintain context from previous messages if needed
 4. If you don't know the answer, say so
 
 Conversation History:
