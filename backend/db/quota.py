@@ -44,10 +44,10 @@ def create_useage_quota(db: Session, user_id: str):
         raise
 
 def reset_quota_if_needed(db: Session, quota: ChallengeQuota):
-    now = datetime.now()
+    now = datetime.now(timezone.utc)  # FIX: Use UTC-aware timestamp
     if now - quota.last_reset_date > timedelta(hours=24):
         quota.quota_remaining = 10
-        quota.last_reset_date = now
+        quota.last_reset_date = now  # Consistent UTC
         db.commit()
         db.refresh(quota)
     return quota

@@ -100,7 +100,7 @@ def upload_to_collection(url: str, collection_id: str):
         }
 
 
-def search_collection(query: str, collection_id: str, history_context: str = "", k=4):
+def search_collection(query: str, collection_id: str, k=4):
     """
     History-aware document retrieval
     """
@@ -112,15 +112,11 @@ def search_collection(query: str, collection_id: str, history_context: str = "",
                 "results": []
             }
 
-        # Combine history context with current query
-        expanded_query = f"{history_context}\n\nCurrent question: {query}"[
-            :1000]  # Truncate
-
         # Get vector store
         vector_store = get_vector_store(collection_id)
 
         # Perform search
-        results = vector_store.similarity_search(query=expanded_query, k=k)
+        results = vector_store.similarity_search(query=query, k=k)
 
         # Format results
         return {

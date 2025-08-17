@@ -85,12 +85,11 @@ async def async_get_answer_and_docs(
     # Format conversation history
     history_str = format_history(chat_history or [])
 
-    # 1. Perform history-aware document retrieval
+    # 1. Perform document retrieval
     search_results = search_collection(
         query=question,
-        collection_id=collection_id,
-        history_context=history_str  # Pass history for better retrieval
-    )
+        collection_id=collection_id
+        )
 
     # Handle search errors
     if search_results.get("status") == "error" or "error" in search_results:
