@@ -43,9 +43,9 @@ function ChatInterface() {
   const { makeRequest } = useApi();
   const { signOut } = useAuth();
   const { user } = useUser();
-  // 1. Get stable user ID
+  const [resetEndTime, setResetEndTime] = useState(null);
+  const [remainingTime, setRemainingTime] = useState(0);
   const userId = user.id;
-
   const [quota, setQuota] = useState(null);
   const [indexingModal, setIndexingModal] = useState({
     open: false,
@@ -60,6 +60,96 @@ function ChatInterface() {
   const [isInitialized, setIsInitialized] = useState(false);
   const { tabs, activeTabId } = state;
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
+
+  // Start 24hr timer when quota becomes 0
+  useEffect(() => {
+    if (quota === 0 && !resetEndTime) {
+      const endTime = Date.now() + 24 * 60 * 60 * 1000; // 24 hrs from now
+      setResetEndTime(endTime);
+      localStorage.setItem("resetEndTime", endTime); // persist
+
+      // Save reset time to backend in timezone-aware format
+      const saveResetTimeToBackend = async () => {
+        try {
+          const resetTimeISO = new Date(endTime).toISOString();
+          await makeRequest("saveresettime", {
+            method: "POST",
+            body: JSON.stringify({ reset_time: resetTimeISO }),
+          });
+          console.log("Reset time saved to backend:", resetTimeISO);
+        } catch (error) {
+          console.error("Failed to save reset time to backend:", error);
+        }
+      };
+
+      saveResetTimeToBackend();
+    }
+  }, [quota, resetEndTime, makeRequest]);
+
+  // Load saved resetEndTime on refresh
+  useEffect(() => {
+    const saved = localStorage.getItem("resetEndTime");
+    if (saved) setResetEndTime(Number(saved));
+  }, []);
+
+  // Load reset time from backend when user first logs in
+  useEffect(() => {
+    const loadResetTimeFromBackend = async () => {
+      if (!userId || resetEndTime) return; // Skip if already loaded or no user
+
+      try {
+        const response = await makeRequest("getresettime");
+        if (response.has_reset_time && response.reset_time) {
+          const backendResetTime = new Date(response.reset_time).getTime();
+          const now = Date.now();
+
+          // Only use backend time if it's in the future
+          if (backendResetTime > now) {
+            setResetEndTime(backendResetTime);
+            localStorage.setItem("resetEndTime", backendResetTime.toString());
+            console.log("Reset time loaded from backend:", response.reset_time);
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load reset time from backend:", error);
+      }
+    };
+
+    loadResetTimeFromBackend();
+  }, [userId, resetEndTime, makeRequest]);
+
+  // Run countdown
+  useEffect(() => {
+    if (!resetEndTime) return;
+
+    const interval = setInterval(() => {
+      const diff = resetEndTime - Date.now();
+
+      if (diff <= 0) {
+        clearInterval(interval);
+        setRemainingTime(0);
+
+        // 🔹 Call API when 24hrs complete
+        fetch("/api/reset-quota", { method: "POST" })
+          .then((res) => res.json())
+          .then((data) => {
+            console.log("Quota reset:", data);
+            localStorage.removeItem("resetEndTime");
+            setResetEndTime(null);
+          })
+          .catch((error) => {
+            console.error("Failed to reset quota:", error);
+            // Still clear local state even if API call fails
+            localStorage.removeItem("resetEndTime");
+            setResetEndTime(null);
+          });
+      } else {
+        setRemainingTime(diff);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [resetEndTime]);
 
   // Use debounced save function
   const saveChatState = useCallback(
@@ -392,6 +482,17 @@ function ChatInterface() {
     );
   }
 
+  const formatTime = (ms) => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(
+      2,
+      "0"
+    );
+    const secs = String(totalSeconds % 60).padStart(2, "0");
+    return `${hrs}:${mins}:${secs}`;
+  };
+
   return (
     <div className="flex h-screen bg-gray-900 text-white">
       {/* Sidebar */}
@@ -438,6 +539,13 @@ function ChatInterface() {
                   : "0%",
               }}
             ></div>
+          </div>
+          <div>
+            {quota === 0 && resetEndTime ? (
+              <p>Reset in: {formatTime(remainingTime)}</p>
+            ) : (
+              <p>Quota available: {quota}</p>
+            )}
           </div>
 
           <div className="mt-4 pt-4 border-t border-gray-800">
