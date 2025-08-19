@@ -1,3 +1,4 @@
+from youtube_transcript_api import YouTubeTranscriptApi
 from langchain_community.vectorstores import Qdrant
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import WebBaseLoader
@@ -5,6 +6,10 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from qdrant_client import QdrantClient, models
 import os
 from decouple import config
+from urllib.parse import urlparse, parse_qs
+from typing import Optional
+from langchain.schema import Document
+
 
 # Initialize Qdrant client
 qdrant_api_key = config("QDRANT_API_KEY")
@@ -64,22 +69,76 @@ def get_vector_store(collection_id: str):
 
 def upload_to_collection(url: str, collection_id: str):
     """
-    Uploads documents from a URL to the specified collection
+    Uploads documents from a URL to the specified collection.
+    For YouTube URLs, extracts and loads the video transcript instead of webpage content.
     """
+    # Helper function to extract YouTube video ID
+    def extract_youtube_video_id(url: str) -> Optional[str]:
+        parsed = urlparse(url)
+        netloc = parsed.netloc.lower()
+        path = parsed.path
+
+        # Case 1: youtu.be short URLs
+        if netloc == 'youtu.be':
+            if path.startswith('/'):
+                path = path[1:]
+            if path:
+                return path.split('/')[0]
+            return None
+
+        # Case 2: youtube.com standard URLs
+        if netloc.endswith('youtube.com'):
+            if path == '/watch':
+                query = parse_qs(parsed.query)
+                if 'v' in query:
+                    return query['v'][0]
+            elif path.startswith('/embed/'):
+                parts = path.split('/')
+                if len(parts) >= 3:
+                    return parts[2]
+            elif path.startswith('/v/'):
+                parts = path.split('/')
+                if len(parts) >= 3:
+                    return parts[2]
+            elif path.startswith('/shorts/'):
+                parts = path.split('/')
+                if len(parts) >= 3:
+                    return parts[2]
+        return None
+
     try:
         # Ensure collection exists
         create_response = create_collection(collection_id)
         print(create_response)
 
-        # Load and process documents
-        loader = WebBaseLoader(url)
-        docs = loader.load_and_split(text_splitter)
+        # Check if URL is YouTube
+        video_id = extract_youtube_video_id(url)
+        print(video_id)
+        if video_id:
+            # Process YouTube transcript
+            ytt_api = YouTubeTranscriptApi()
+            transcript=ytt_api.fetch(video_id)
+            '''transcript = YouTubeTranscriptApi.get_transcript(video_id)'''
+            print(f"transcript{transcript}")
 
-        # Add metadata to documents
+            full_text = " ".join([entry.text for entry in transcript])
+            print(f"full text{full_text}")
+            # Create single document and split
+            doc = Document(page_content=full_text)
+            docs = text_splitter.split_documents([doc])
+            print(f"docs:{docs}")
+        else:
+            # Process regular web URL
+            loader = WebBaseLoader(url)
+            docs = loader.load_and_split(text_splitter)
+
+        # Add consistent metadata to all documents
         for doc in docs:
             doc.metadata = {
                 "source_url": url,
-                "collection_id": collection_id
+                "collection_id": collection_id,
+                # Add YouTube-specific metadata if applicable
+                **({"youtube_video_id": video_id} if video_id else {})
             }
 
         # Get vector store and add documents
@@ -90,15 +149,16 @@ def upload_to_collection(url: str, collection_id: str):
             "status": "success",
             "message": f"Loaded {len(docs)} documents into collection {collection_id}",
             "doc_count": len(docs),
-            "collection_id": collection_id
+            "collection_id": collection_id,
+            "is_youtube": bool(video_id)
         }
     except Exception as e:
         return {
             "status": "error",
             "message": f"Error indexing URL: {str(e)}",
-            "collection_id": collection_id
+            "collection_id": collection_id,
+            "is_youtube": bool(extract_youtube_video_id(url))
         }
-
 
 def search_collection(query: str, collection_id: str, k=4):
     """

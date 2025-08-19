@@ -9,3 +9,5 @@ langchain_huggingface
 websockets
 bs4
 sqlalchemy
+youtube-transcript-api
+pytube

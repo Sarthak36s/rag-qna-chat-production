@@ -41,6 +41,7 @@ async def index_url(
 
     # Index URL in this collection
     result = upload_to_collection(url, collection_id)
+    print(result)
     return result
 
 
