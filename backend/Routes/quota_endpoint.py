@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from db.db import get_db
 from utils.utils import authenticate_and_get_user_details
-from db.quota import get_useage_quota, create_useage_quota, save_quota_reset_time, get_quota_reset_time
+from db.quota import get_useage_quota, create_useage_quota, save_quota_reset_time, get_quota_reset_time, reset_quota_if_needed
 from models.QuotaResponse import ResetTimeRequest, ResetTimeResponse
 import logging
 
@@ -34,6 +34,7 @@ async def get_user_quota(
 
         # Get or create quota
         quota = get_useage_quota(db, user_id)
+        quota = reset_quota_if_needed(db, quota)
         if not quota:
             # logger.info(f"No quota found for user {user_id}, creating new")
             quota = create_useage_quota(db, user_id)
