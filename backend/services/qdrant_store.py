@@ -9,8 +9,6 @@ from decouple import config
 from urllib.parse import urlparse, parse_qs
 from typing import Optional
 from langchain.schema import Document
-
-
 # Initialize Qdrant client
 qdrant_api_key = config("QDRANT_API_KEY")
 qdrant_url = config("QDRANT_URL")
@@ -21,25 +19,15 @@ qdrant_client = QdrantClient(
     url=qdrant_url,
     api_key=qdrant_api_key
 )
-
-# Initialize embeddings model (reusable across collections)
 embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
-
-# Initialize text splitter (reusable)
 text_splitter = RecursiveCharacterTextSplitter(
     chunk_size=1000,
     chunk_overlap=20,
     length_function=len
 )
 
-
 def create_collection(collection_id: str):
-    """
-    Creates a new Qdrant collection with the specified ID
-    """
     try:
-        # Check if collection already exists
-
         if qdrant_client.collection_exists(collection_name=collection_id):
             return f"Collection {collection_id} already exists"
 
@@ -57,9 +45,6 @@ def create_collection(collection_id: str):
 
 
 def get_vector_store(collection_id: str):
-    """
-    Returns a vector store instance for the specified collection
-    """
     return Qdrant(
         client=qdrant_client,
         collection_name=collection_id,
@@ -177,6 +162,7 @@ def search_collection(query: str, collection_id: str, k=4):
 
         # Perform search
         results = vector_store.similarity_search(query=query, k=k)
+        print(results)
 
         # Format results
         return {
