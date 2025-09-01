@@ -40,6 +40,8 @@ const CloseIcon = () => (
 
 function ChatInterface() {
   const TotalQuota = 10;
+  const [editingTabId, setEditingTabId] = useState(null);
+  const [draftTitle, setDraftTitle] = useState('');
   const { makeRequest } = useApi();
   const { signOut } = useAuth();
   const { user } = useUser();
@@ -60,6 +62,11 @@ function ChatInterface() {
   const [isInitialized, setIsInitialized] = useState(false);
   const { tabs, activeTabId } = state;
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  const [notification, setNotification] = useState({
+  show: false,
+  message: "",
+  type: "" // 'success' or 'error'
+});
 
   // Start 24hr timer when quota becomes 0
   useEffect(() => {
@@ -150,6 +157,17 @@ function ChatInterface() {
 
     return () => clearInterval(interval);
   }, [resetEndTime]);
+
+
+  // 
+  useEffect(() => {
+  if (notification.show) {
+    const timer = setTimeout(() => {
+      setNotification({ ...notification, show: false });
+    }, 5000);
+    return () => clearTimeout(timer);
+  }
+}, [notification]);
 
   // Use debounced save function
   const saveChatState = useCallback(
@@ -284,28 +302,53 @@ function ChatInterface() {
         setIsIndexing(true);
         const currentTab = state.tabs.find((t) => t.id === tabId);
         const currentUrls = currentTab?.indexedUrls || [];
-        // 2. Send to backend
-        await makeRequest(`tabs/${tabId}/index`, {
+
+        const response = await makeRequest(`tabs/${tabId}/index`, {
           method: "POST",
           body: JSON.stringify({ url }),
         });
 
-        dispatch({
-          type: "UPDATE_TAB",
-          tabId,
-          updates: {
-            indexedUrls: [...currentUrls, url],
-          },
-        });
+        console.log("Index response:", response);
+
+        if (response.status === "success") {
+          // Show success message
+          setNotification({
+            show: true,
+            message: response.message,
+            type: "success"
+          });
+          
+          // Update tab only on success
+          dispatch({
+            type: "UPDATE_TAB",
+            tabId,
+            updates: {
+              indexedUrls: [...currentUrls, url],
+            },
+          });
+        } else {
+          // Show error message from backend
+          setNotification({
+            show: true,
+            message: response.message,
+            type: "error"
+          });
+        }
       } catch (error) {
         console.error("Indexing error:", error);
+        // Show network error message
+        setNotification({
+          show: true,
+          message: "Network error occurred while indexing",
+          type: "error"
+        });
       } finally {
         setIsIndexing(false);
         setIndexingModal({ open: false, tabId: null });
       }
     },
     [makeRequest, state.tabs]
-  ); // Depend on tabs array
+  );
 
   // Send message with streaming
   const sendMessage = useCallback(
@@ -443,32 +486,77 @@ function ChatInterface() {
   }, [tabs.length, createNewTab, isInitialized]);
 
   // Render tab header with controls
-  const renderTabHeader = (tab) => (
-    <div className="flex items-center justify-between w-full">
-      <div className="flex items-center truncate">
-        <span className="truncate mr-2">{tab.title}</span>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setIndexingModal({ open: true, tabId: tab.id });
+const renderTabHeader = (tab) => (
+  <div className="flex items-center justify-between w-full">
+    <div className="flex items-center truncate">
+      {editingTabId === tab.id ? (
+        <input
+          value={draftTitle}
+          onChange={(e) => setDraftTitle(e.target.value)}
+          onBlur={() => {
+            const newTitle = draftTitle.trim();
+            if (newTitle) {
+              dispatch({
+                type: "RENAME_TAB",
+                tabId: tab.id,
+                title: newTitle
+              });
+            }
+            setEditingTabId(null);
           }}
-          className="ml-1 p-1 text-xs bg-gray-700 rounded hover:bg-gray-600 transition-colors"
-          title="Index URL"
-        >
-          <IndexIcon />
-        </button>
-      </div>
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          dispatch({ type: "CLOSE_TAB", tabId: tab.id });
-        }}
-        className="p-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
-      >
-        <CloseIcon />
-      </button>
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              const newTitle = draftTitle.trim();
+              if (newTitle) {
+                dispatch({
+                  type: "RENAME_TAB",
+                  tabId: tab.id,
+                  title: newTitle
+                });
+              }
+              setEditingTabId(null);
+            } else if (e.key === "Escape") {
+              setEditingTabId(null);
+            }
+          }}
+          autoFocus
+          className="flex-1 bg-gray-700 text-white border border-gray-600 rounded px-1"
+        />
+      ) : (
+        <>
+          <span
+            onDoubleClick={() => {
+              setEditingTabId(tab.id);
+              setDraftTitle(tab.title);
+            }}
+            className="truncate mr-2 cursor-text"
+          >
+            {tab.title}
+          </span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setIndexingModal({ open: true, tabId: tab.id });
+            }}
+            className="ml-1 p-1 text-xs bg-gray-700 rounded hover:bg-gray-600 transition-colors"
+            title="Index URL"
+          >
+            <IndexIcon />
+          </button>
+        </>
+      )}
     </div>
-  );
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        dispatch({ type: "CLOSE_TAB", tabId: tab.id });
+      }}
+      className="p-1 text-gray-400 hover:text-white hover:bg-gray-700 rounded"
+    >
+      <CloseIcon />
+    </button>
+  </div>
+);
 
   // Show loading state
   if (isLoading || !isInitialized) {
@@ -502,7 +590,7 @@ function ChatInterface() {
             onClick={createNewTab}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
           >
-            <span>+ New Chat</span>
+            <span>+New Chat</span>
           </button>
         </div>
 
@@ -617,7 +705,7 @@ function ChatInterface() {
             <div className="text-center">
               <div className="text-5xl mb-4">🤖</div>
               <h2 className="text-2xl font-bold mb-2">
-                Welcome to ChatGPT Clone
+                Welcome to Rag
               </h2>
               <p className="text-gray-400 max-w-md">
                 Create a new chat to start a conversation. Index web content to
@@ -641,6 +729,14 @@ function ChatInterface() {
           onSubmit={(url) => indexUrlForTab(indexingModal.tabId, url)}
         />
       )}
+      {notification.show && (
+  <div className={`notification ${notification.type}`}>
+    <span>{notification.message}</span>
+    <button onClick={() => setNotification({ ...notification, show: false })}>
+      ×
+    </button>
+  </div>
+)}
     </div>
   );
 }

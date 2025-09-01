@@ -35,7 +35,7 @@ const InputArea = ({ value, onChange, onSend, disabled }) => {
         </button>
       </form>
       <div className="text-xs text-gray-500 mt-2 text-center">
-        ChatGPT can make mistakes. Consider checking important information.
+        Rag can make mistakes. Consider checking important information.
       </div>
     </div>
   );

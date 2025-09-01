@@ -15,9 +15,10 @@ const TabHeader = ({ tab, onIndexClick }) => (
     </div>
     <button 
       onClick={onIndexClick}
-      className="ml-2 p-1.5 text-sm bg-gray-700 rounded-md hover:bg-gray-600 transition-colors"
+      className="ml-2 p-1.5 text-sm bg-gray-700 rounded-md hover:bg-gray-600 transition-colors flex items-center gap-2"
       title="Index URL"
     >
+      <span>Click icon to index url:</span>
       <IndexIcon />
     </button>
   </div>

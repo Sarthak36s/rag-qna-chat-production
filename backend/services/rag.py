@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 # Initialize the language model
 model = ChatGroq(
-    model="llama3-8b-8192",
+    model="openai/gpt-oss-20b",
     groq_api_key=config("GROQ_API_KEY"),
     temperature=0.3
 )
