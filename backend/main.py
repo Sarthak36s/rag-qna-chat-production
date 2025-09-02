@@ -11,7 +11,7 @@ app=FastAPI(
 
 create_tables()
 origins = [
-    "http://localhost:5173", # Your React frontend
+    "https://rag-qna-chat-production-1bkf.vercel.app", # Your React frontend
 ]
 app.add_middleware(
     CORSMiddleware,
