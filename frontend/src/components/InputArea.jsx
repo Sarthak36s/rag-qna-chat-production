@@ -22,7 +22,7 @@ const InputArea = ({ value, onChange, onSend, disabled }) => {
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Message ChatGPT..."
+          placeholder="Message Rag..."
           className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
           disabled={disabled}
         />

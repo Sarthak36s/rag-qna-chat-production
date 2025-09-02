@@ -48,7 +48,7 @@ const IndexingModal = ({ onClose, onSubmit }) => {
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-gray-800 rounded-lg w-full max-w-md p-6">
         <div className="flex justify-between items-center mb-4">
-          <h3 className="text-lg font-medium">Index Web Content</h3>
+          <h3 className="text-lg font-medium">Index URL Content</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-white">
             <CloseIcon />
           </button>
@@ -62,7 +62,7 @@ const IndexingModal = ({ onClose, onSubmit }) => {
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com"
+              placeholder="https://example.com or https://www.youtube.com/watch?v=dQw4w9WgXcQ"
               className="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
