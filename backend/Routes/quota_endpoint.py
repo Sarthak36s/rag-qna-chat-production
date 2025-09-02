@@ -1,11 +1,10 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from db.db import get_db
 from utils.utils import authenticate_and_get_user_details
 from db.quota import get_useage_quota, create_useage_quota, save_quota_reset_time, get_quota_reset_time, reset_quota_if_needed
 from models.QuotaResponse import ResetTimeRequest, ResetTimeResponse
-import logging
 
 # Set up logging
 # logger = logging.getLogger("quota")

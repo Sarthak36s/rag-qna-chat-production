@@ -1,5 +1,5 @@
 # endpoints.py
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from db.db import get_db
 from sqlalchemy.orm import Session
 from utils.utils import authenticate_and_get_user_details

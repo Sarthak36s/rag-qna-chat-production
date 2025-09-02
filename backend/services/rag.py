@@ -1,26 +1,13 @@
-# enhanced_rag.py - Advanced RAG implementation with LangChain (Functional approach)
-
 from langchain_core.prompts.chat import ChatPromptTemplate
-from langchain_core.runnables import RunnablePassthrough, RunnableParallel, RunnableLambda
+from langchain_core.runnables import RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 from langchain_groq import ChatGroq
-from langchain_core.messages import HumanMessage, AIMessage
-from langchain.memory import ConversationBufferWindowMemory
-from langchain_core.runnables.history import RunnableWithMessageHistory
-from langchain_community.chat_message_histories import ChatMessageHistory
-from langchain.retrievers import ContextualCompressionRetriever
-from langchain.retrievers.document_compressors import LLMChainExtractor, EmbeddingsFilter
+from langchain.retrievers.document_compressors import EmbeddingsFilter
 from langchain_core.documents import Document
-from langchain.retrievers.multi_query import MultiQueryRetriever
-from langchain.retrievers.ensemble import EnsembleRetriever
 from langchain_huggingface import HuggingFaceEmbeddings
-
 from decouple import config
-import json
-from datetime import datetime
-from typing import List, Dict, Any, Optional, AsyncGenerator, Tuple
-import asyncio
-from services.qdrant_store import get_vector_store, search_collection
+from typing import List, Dict, Any, AsyncGenerator
+from services.qdrant_store import search_collection
 import logging
 import re
 
