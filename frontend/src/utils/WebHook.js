@@ -17,7 +17,7 @@ export const useApi = () => {
             }
         }
 
-        const response = await fetch(`http://localhost:8000/api/${endpoint}`, {
+        const response = await fetch(`https://sarthakx1234-rag-production-2.hf.space/api/${endpoint}`, {
             ...defaultOptions,
             ...options,
         })
